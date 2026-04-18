@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>InnoShare</title>
+<style>
+/* ── FONTS (system stack — no external requests) ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ff: -apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  --primary:#f48c25;
+  --primary-10:rgba(244,140,37,.10);
+  --primary-20:rgba(244,140,37,.20);
+  --primary-hover:#e07d18;
+  --bg:#f8f7f5;
+  --surface:#ffffff;
+  --surface2:#f1f5f9;
+  --border:#e2e8f0;
+  --border2:#f8fafc;
+  --text:#0f172a;
+  --text2:#64748b;
+  --text3:#94a3b8;
+  --green:#22c55e;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --purple:#a855f7;
+  --yellow:#ca8a04;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+  --r:6px; --r-lg:10px; --r-xl:14px; --r-full:9999px;
+}
+body{font-family:var(--ff);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;font-size:14px;line-height:1.5}
+button,input{font-family:var(--ff)}
+a{text-decoration:none;color:inherit}
+/* ── ICON FONT (inline SVG via CSS mask — works offline) ── */
+/* We use text emoji + unicode symbols as icon fallback */
+.icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-style:normal;flex-shrink:0}
+
+/* ── LAYOUT ── */
+#app{display:none;height:100vh}
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{width:256px;min-width:256px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.sb-top{padding:20px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.brand-icon{background:var(--primary);border-radius:var(--r-lg);width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0;box-shadow:0 4px 12px rgba(244,140,37,.3)}
+.brand-name{font-size:17px;font-weight:700;line-height:1.1}
+.brand-sub{font-size:11px;color:var(--text2)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-lg);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;position:relative;transition:background .12s,color .12s;user-select:none}
+.nav-item:hover{background:var(--surface2)}
+.nav-item.active{background:var(--primary-10);color:var(--primary);font-weight:600}
+.nav-ico{font-size:18px;width:22px;text-align:center}
+.nav-badge{margin-left:auto;font-size:10px;background:var(--primary);color:#fff;border-radius:var(--r-full);padding:1px 6px;font-weight:700;display:none}
+.nav-live{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--green);display:none;animation:pulse 2s infinite}
+
+/* ── USERS ── */
+.sb-users{flex:1;overflow-y:auto;padding:0 14px;min-height:0}
+.sec-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px}
+.sec-label-text{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em}
+.count-pill{font-size:10px;background:var(--primary-10);color:var(--primary);padding:1px 7px;border-radius:var(--r-full);font-weight:700}
+.user-row{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:var(--r-lg);transition:background .1s}
+.user-row:hover{background:var(--surface2)}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0}
+.av-sm{width:26px;height:26px;font-size:10px}
+.av-md{width:34px;height:34px;font-size:13px}
+.u-name{font-size:13px;font-weight:600;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.you-tag{font-size:9px;background:var(--primary-10);color:var(--primary);padding:1px 5px;border-radius:var(--r-full);font-weight:700;flex-shrink:0}
+.u-time{font-size:10px;color:var(--text3)}
+.on-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* ── SIDEBAR BOTTOM ── */
+.sb-bottom{padding:14px;border-top:1px solid var(--border2)}
+.storage-box{background:var(--surface2);border-radius:var(--r-xl);padding:12px;margin-bottom:10px}
+.st-row{display:flex;justify-content:space-between;font-size:11px;font-weight:500;margin-bottom:5px}
+.bar{width:100%;background:var(--border);height:5px;border-radius:var(--r-full);overflow:hidden}
+.bar-inner{height:5px;background:var(--primary);border-radius:var(--r-full);transition:width .4s}
+.st-hint{font-size:10px;color:var(--text2);margin-top:5px}
+.btn-logout{width:100%;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:13px;font-weight:600;padding:8px;border-radius:var(--r-lg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:border-color .12s,color .12s}
+.btn-logout:hover{border-color:#fca5a5;color:var(--red)}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto;background:var(--bg);padding:28px}
+.pg-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px}
+.pg-title{font-size:28px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.pg-sub{font-size:13px;color:var(--text2);margin-top:3px}
+.hdr-user{display:flex;align-items:center;gap:9px}
+.hdr-name{font-size:13px;font-weight:700;line-height:1.1}
+.hdr-status{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:4px;margin-top:2px}
+.st-dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+
+/* ── TABS ── */
+.tab{display:none}
+.tab.active{display:block}
+#tab-chat.active{display:flex;flex-direction:column}
+
+/* ── DROP ZONE ── */
+.drop-zone{border:2px dashed var(--border);border-radius:var(--r-xl);padding:44px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;transition:border-color .2s,background .2s;cursor:pointer;position:relative;background:rgba(255,255,255,.6);margin-bottom:28px}
+.drop-zone:hover,.drop-zone.over{border-color:rgba(244,140,37,.5);background:rgba(244,140,37,.025)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{width:60px;height:60px;background:var(--primary-10);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:28px}
+.dz-title{font-size:19px;font-weight:700;margin-bottom:4px}
+.dz-sub{font-size:13px;color:var(--text2);margin-bottom:14px}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:600;padding:3px 11px;border-radius:var(--r-full)}
+.pill-o{background:var(--primary-10);color:var(--primary)}
+.pill-g{background:var(--surface2);color:var(--text2)}
+
+/* ── PROGRESS ── */
+.up-prog{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:14px;box-shadow:var(--shadow);margin-bottom:20px}
+.up-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.up-lbl{font-size:13px;font-weight:600;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.up-pct{font-size:11px;font-weight:700;color:var(--primary);flex-shrink:0}
+.up-track{background:var(--surface2);height:5px;border-radius:var(--r-full);overflow:hidden}
+.up-fill{height:5px;background:var(--primary);border-radius:var(--r-full);width:0%;transition:width .1s linear}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 2fr;gap:28px}
+@media(max-width:900px){.g2{grid-template-columns:1fr}}
+
+/* ── SECTION HEAD ── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sh-title{font-size:16px;font-weight:700}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--r-full)}
+.badge-o{background:var(--primary-10);color:var(--primary)}
+
+/* ── UPLOAD CARDS ── */
+.uc-list{display:flex;flex-direction:column;gap:12px}
+.uc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:14px;box-shadow:var(--shadow)}
+.uc-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.uc-ico{padding:7px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+.uc-info{flex:1;min-width:0}
+.uc-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uc-sz{font-size:11px;color:var(--text2);margin-top:1px}
+.uc-bar-row{display:flex;align-items:center;gap:10px}
+.uc-track{flex:1;background:var(--surface2);height:5px;border-radius:var(--r-full);overflow:hidden}
+.uc-fill{height:5px;background:var(--primary);border-radius:var(--r-full);width:0%;transition:width .1s linear}
+.uc-pct{font-size:11px;font-weight:700;color:var(--primary);flex-shrink:0;min-width:28px;text-align:right}
+.empty-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:36px 14px;text-align:center;color:var(--text2);box-shadow:var(--shadow)}
+.empty-box .eico{font-size:32px;display:block;margin-bottom:8px}
+.empty-box p{font-size:13px}
+
+/* ── TABLE ── */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow)}
+.tbl{width:100%;border-collapse:collapse;text-align:left}
+.tbl thead tr{background:#f8fafc}
+.tbl th{padding:12px 18px;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.tbl tbody tr{border-top:1px solid var(--border2);transition:background .1s}
+.tbl tbody tr:hover{background:#f8fafc}
+.tbl td{padding:12px 18px;font-size:13px;color:var(--text2)}
+.fn-row{display:flex;align-items:center;gap:10px}
+.fn-ico{font-size:18px;flex-shrink:0}
+.fn-text{color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.exp-pill{font-size:10px;font-weight:500;background:#fff7ed;color:var(--primary);border:1px solid rgba(244,140,37,.2);padding:2px 8px;border-radius:var(--r-full)}
+.dl-btn{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--primary);cursor:pointer;transition:opacity .1s}
+.dl-btn:hover{opacity:.7}
+.fe{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:48px 16px;text-align:center;color:var(--text2);box-shadow:var(--shadow)}
+.fe .ico{font-size:40px;display:block;margin-bottom:10px}
+.fe p{font-weight:600;font-size:14px}
+.fe small{font-size:12px;color:var(--text3);display:block;margin-top:4px}
+
+/* ── CHAT ── */
+#tab-chat{height:calc(100vh - 190px)}
+.chat-msgs{flex:1;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:18px;display:flex;flex-direction:column;gap:14px;margin-bottom:12px;min-height:0;box-shadow:var(--shadow)}
+.cr{display:flex;align-items:flex-end;gap:8px}
+.cr.me{flex-direction:row-reverse}
+.cb{max-width:70%;display:flex;flex-direction:column}
+.cb.me{align-items:flex-end}
+.cm{font-size:10px;color:var(--text3);margin-bottom:3px;padding:0 2px}
+.cm.me{text-align:right}
+.ct{font-size:10px;color:var(--text3);margin-top:2px;padding:0 2px}
+.ct.me{text-align:right}
+.bt{padding:9px 13px;font-size:13px;line-height:1.5;word-break:break-word}
+.bt-o{background:#f1f5f9;border-radius:10px 10px 10px 3px;color:var(--text)}
+.bt-me{background:var(--primary);border-radius:10px 10px 3px 10px;color:#fff}
+.sys-msg{text-align:center;font-size:11px;font-style:italic;color:var(--text3);padding:3px}
+.ci-row{display:flex;gap:10px;flex-shrink:0}
+.ci-row input{flex:1;padding:11px 14px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;background:var(--surface)}
+.ci-row input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-10)}
+.btn-send{background:var(--primary);border:none;border-radius:var(--r-lg);color:#fff;padding:11px 18px;cursor:pointer;font-size:18px;line-height:1;transition:background .12s;box-shadow:0 4px 10px rgba(244,140,37,.3)}
+.btn-send:hover{background:var(--primary-hover)}
+
+/* ── CONTROLLER ── */
+.ctrl-g{display:grid;grid-template-columns:1fr 2fr;gap:24px}
+@media(max-width:900px){.ctrl-g{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:22px;box-shadow:var(--shadow)}
+.card+.card{margin-top:14px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.card-ico{padding:7px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:20px}
+.card-title{font-weight:700;font-size:14px;line-height:1.1}
+.card-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.md-drop{border:2px dashed var(--border);border-radius:var(--r-xl);padding:24px 14px;text-align:center;cursor:pointer;position:relative;transition:border-color .2s;margin-bottom:14px}
+.md-drop:hover,.md-drop.over{border-color:rgba(244,140,37,.5)}
+.md-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.md-drop .mdi{font-size:32px;color:var(--text3);display:block;margin-bottom:6px}
+.md-drop p{font-size:13px;font-weight:500;color:var(--text2)}
+.md-drop small{font-size:11px;color:var(--text3)}
+.mp{display:none;margin-bottom:14px}
+.mp-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.mp-pct{color:var(--primary);font-weight:700}
+.mp-track{background:var(--surface2);height:5px;border-radius:var(--r-full);overflow:hidden}
+.mp-fill{height:5px;background:var(--primary);border-radius:var(--r-full);width:0%;transition:width .1s linear}
+.btn-stop{display:none;width:100%;border:2px solid #fecaca;background:transparent;color:var(--red);font-size:13px;font-weight:700;padding:9px;border-radius:var(--r-lg);cursor:pointer;align-items:center;justify-content:center;gap:7px;transition:background .12s}
+.btn-stop:hover{background:#fef2f2}
+.mt-list{display:flex;flex-direction:column;gap:7px}
+.mt-row{display:flex;align-items:center;gap:9px;font-size:13px}
+.mt-ico{width:30px;height:30px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.mt-ext{margin-left:auto;font-size:11px;color:var(--text3)}
+.bs{font-size:11px;font-weight:500}
+.bs-none{color:var(--text2);background:var(--surface2);padding:3px 10px;border-radius:var(--r-full)}
+.bs-live{color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 10px;border-radius:var(--r-full)}
+.pv-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow)}
+.pv-empty{padding:56px 14px;text-align:center;color:var(--text2)}
+.pv-empty .ico{font-size:48px;display:block;margin-bottom:10px}
+.pv-empty p{font-weight:600;font-size:16px}
+.pv-empty small{font-size:12px;color:var(--text3);display:block;margin-top:5px}
+.pv-content{display:none}
+.pv-content img,.pv-content video{width:100%;max-height:440px;object-fit:contain;display:block}
+.pv-content video{background:#000}
+.aud-ph{padding:36px 14px;text-align:center}
+.aud-ph .ai{font-size:54px;display:block;margin-bottom:10px}
+.aud-ph audio{width:100%;margin-top:14px}
+.pv-bar{padding:12px 18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.pv-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.pv-by{font-size:11px;color:var(--text2);margin-top:2px}
+.pv-by span{color:var(--primary);font-weight:500}
+.live-pill{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 10px;border-radius:var(--r-full)}
+.live-d{width:6px;height:6px;border-radius:50%;background:#16a34a;animation:pulse 2s infinite}
+
+/* ── MEDIA OVERLAY ── */
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.ov-top{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:10px}
+.ov-who{font-size:11px;font-weight:600;color:rgba(255,255,255,.55);background:rgba(255,255,255,.1);padding:3px 11px;border-radius:var(--r-full)}
+.ov-close{background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.6);border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background .12s}
+.ov-close:hover{background:rgba(255,255,255,.2);color:#fff}
+#ov-cnt{max-width:880px;width:calc(100% - 28px)}
+#ov-cnt img{width:100%;max-height:82vh;object-fit:contain;border-radius:var(--r-xl)}
+#ov-cnt video{width:100%;max-height:82vh;border-radius:var(--r-xl)}
+.ov-aud{text-align:center;padding:20px}
+.ov-aud .ai{font-size:64px;display:block;margin-bottom:14px}
+.ov-aud p{color:#fff;font-size:17px;font-weight:700;margin-bottom:14px}
+.ov-aud audio{width:100%}
+#ov-lbl{font-size:12px;color:rgba(255,255,255,.45)}
+
+/* ── LOGIN ── */
+#login{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;transition:opacity .3s,transform .3s}
+#login.out{opacity:0;pointer-events:none;transform:scale(.97)}
+.lb{width:100%;max-width:390px;padding:16px}
+.lb-brand{display:flex;align-items:center;gap:11px;justify-content:center;margin-bottom:28px}
+.lb-brand-ico{background:var(--primary);border-radius:var(--r-lg);width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;box-shadow:0 6px 16px rgba(244,140,37,.35)}
+.lb-brand-name{font-size:21px;font-weight:900;letter-spacing:-.01em}
+.lb-brand-sub{font-size:11px;color:var(--text2)}
+.lc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:28px;box-shadow:var(--shadow-md)}
+.lc-title{font-size:22px;font-weight:900;letter-spacing:-.01em;margin-bottom:3px}
+.lc-desc{font-size:12px;color:var(--text2);margin-bottom:20px;line-height:1.55}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.field input{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;background:var(--bg)}
+.field input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-10)}
+.pw-w{position:relative}
+.pw-w input{padding-right:40px}
+.eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;display:flex;align-items:center;transition:color .12s;padding:2px}
+.eye:hover{color:var(--primary)}
+.lerr{font-size:12px;color:var(--red);min-height:15px;margin-bottom:3px}
+.btn-join{width:100%;background:var(--primary);border:none;border-radius:var(--r-lg);color:#fff;font-size:14px;font-weight:700;padding:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .12s;box-shadow:0 4px 12px rgba(244,140,37,.3);margin-top:3px}
+.btn-join:hover{background:var(--primary-hover)}
+.btn-join:disabled{opacity:.55;cursor:not-allowed}
+.lhint{text-align:center;font-size:11px;color:var(--text3);margin-top:12px}
+/* ── UTILS ── */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.2)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="lb">
+    <div class="lb-brand">
+      <div class="lb-brand-ico">☁</div>
+      <div>
+        <div class="lb-brand-name">InnoShare</div>
+        <div class="lb-brand-sub">LAN Collaboration System</div>
+      </div>
+    </div>
+    <div class="lc">
+      <div class="lc-title">Welcome Back</div>
+      <div class="lc-desc">Sign in to your local network. First time? Your account is created automatically.</div>
+      <div class="field">
+        <label>Username</label>
+        <input id="iu" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Alice"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="pw-w">
+          <input id="ip" type="password" autocomplete="off" placeholder="Choose or enter your password"/>
+          <button class="eye" type="button" onclick="togglePw()" id="eyebtn">👁</button>
+        </div>
+      </div>
+      <div class="lerr" id="lerr"></div>
+      <button class="btn-join" id="joinbtn" onclick="doLogin()">
+        <span>→</span><span id="jlbl">Join Network</span>
+      </button>
+      <div class="lhint" id="hint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="brand">
+        <div class="brand-icon">☁</div>
+        <div>
+          <div class="brand-name">InnoShare</div>
+          <div class="brand-sub">File Management</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <div class="nav-item active" id="nf" onclick="showTab('files')">
+          <span class="nav-ico">📤</span><span>Uploads</span>
+        </div>
+        <div class="nav-item" id="nc" onclick="showTab('chat')">
+          <span class="nav-ico">💬</span><span>Chat</span>
+          <span class="nav-badge" id="cbadge">0</span>
+        </div>
+        <div class="nav-item" id="nk" onclick="showTab('controller')">
+          <span class="nav-ico">📺</span><span>Controller</span>
+          <span class="nav-live" id="nlive"></span>
+        </div>
+      </nav>
+    </div>
+    <div class="sb-users">
+      <div class="sec-label">
+        <span class="sec-label-text">Online Now</span>
+        <span class="count-pill" id="ocnt">0</span>
+      </div>
+      <div id="ulist"></div>
+    </div>
+    <div class="sb-bottom">
+      <div class="storage-box">
+        <div class="st-row"><span>Active Files</span><span id="fcnt">0</span></div>
+        <div class="bar"><div class="bar-inner" id="fbar" style="width:0%"></div></div>
+        <div class="st-hint">Files expire after 24 hours</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">⎋ Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="pg-header">
+      <div>
+        <div class="pg-title" id="ptitle">Dashboard</div>
+        <div class="pg-sub" id="psub">Manage and monitor your file shares</div>
+      </div>
+      <div class="hdr-user">
+        <div class="av av-md" id="hav"></div>
+        <div>
+          <div class="hdr-name" id="hname"></div>
+          <div class="hdr-status"><span class="st-dot"></span> Online</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB FILES -->
+    <div class="tab active" id="tab-files">
+      <div class="drop-zone" id="dz">
+        <input type="file" id="fi" multiple onchange="uploadFiles(this.files)"/>
+        <div class="dz-icon">📁</div>
+        <div class="dz-title">File Upload</div>
+        <div class="dz-sub">Drag and drop files here or click to browse from your device</div>
+        <div class="pills">
+          <span class="pill pill-o">Max 20 GB</span>
+          <span class="pill pill-g">Deleted after 24h</span>
+        </div>
+      </div>
+      <div class="up-prog" id="upprog">
+        <div class="up-row">
+          <span>⬆</span>
+          <span class="up-lbl" id="uplbl">Uploading…</span>
+          <span class="up-pct" id="uppct">0%</span>
+        </div>
+        <div class="up-track"><div class="up-fill" id="upfill"></div></div>
+      </div>
+      <div class="g2">
+        <div>
+          <div class="sh"><span class="sh-title">Active Uploads</span><span class="badge badge-o" id="abadge">0 Active</span></div>
+          <div class="uc-list" id="uclist">
+            <div class="empty-box" id="ucempty"><span class="eico">✅</span><p>No active uploads</p></div>
+          </div>
+        </div>
+        <div>
+          <div class="sh"><span class="sh-title">Shared Files</span><span class="badge badge-o" id="fbadge">0 Files</span></div>
+          <div class="fe" id="fempty">
+            <span class="ico">📭</span><p>No files shared yet</p>
+            <small>Upload a file to share with everyone on the network</small>
+          </div>
+          <div class="tbl-wrap hidden" id="ftbl">
+            <table class="tbl">
+              <thead><tr>
+                <th>File Name</th><th>Size</th><th>Shared By</th><th>Expires</th><th></th>
+              </tr></thead>
+              <tbody id="ftbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB CHAT -->
+    <div class="tab" id="tab-chat" style="height:calc(100vh - 190px)">
+      <div class="chat-msgs" id="chatmsgs"></div>
+      <div class="ci-row">
+        <input id="ci" type="text" maxlength="500" placeholder="Type a message and press Enter…"/>
+        <button class="btn-send" onclick="sendChat()">↑</button>
+      </div>
+    </div>
+
+    <!-- TAB CONTROLLER -->
+    <div class="tab" id="tab-controller">
+      <div class="ctrl-g">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-ico" style="background:#fff7ed">📡</div>
+              <div>
+                <div class="card-title">Broadcast Media</div>
+                <div class="card-sub">Push to all connected clients</div>
+              </div>
+            </div>
+            <div class="md-drop" id="mddrop">
+              <input type="file" id="mfi" accept="image/*,video/*,audio/*" onchange="uploadMedia(this.files[0])"/>
+              <span class="mdi">🎞</span>
+              <p>Drop image, video or audio</p>
+              <small>Broadcasts instantly to all clients</small>
+            </div>
+            <div class="mp" id="mpprog">
+              <div class="mp-row"><span>Uploading media…</span><span class="mp-pct" id="mppct">0%</span></div>
+              <div class="mp-track"><div class="mp-fill" id="mpfill"></div></div>
+            </div>
+            <button class="btn-stop" id="stopbtn" onclick="stopBcast()">⏹ Stop Broadcast</button>
+          </div>
+          <div class="card">
+            <div style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px">Supported Media</div>
+            <div class="mt-list">
+              <div class="mt-row"><div class="mt-ico" style="background:#fff7ed">🖼</div><span>Images</span><span class="mt-ext">JPG · PNG · GIF · WebP</span></div>
+              <div class="mt-row"><div class="mt-ico" style="background:#eff6ff">🎬</div><span>Videos</span><span class="mt-ext">MP4 · WebM · MOV</span></div>
+              <div class="mt-row"><div class="mt-ico" style="background:#faf5ff">🎵</div><span>Audio</span><span class="mt-ext">MP3 · WAV · OGG · FLAC</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sh"><span class="sh-title">Live Preview</span><span class="bs bs-none" id="bstatus">No broadcast</span></div>
+          <div class="pv-wrap">
+            <div class="pv-empty" id="pvempty">
+              <span class="ico">📡</span>
+              <p>No active broadcast</p>
+              <small>Upload media on the left to broadcast to all connected devices</small>
+            </div>
+            <div class="pv-content" id="pvcontent">
+              <div id="pv-img-w" class="hidden"><img id="pvimg" src="" alt=""/></div>
+              <div id="pv-vid-w" class="hidden"><video id="pvvid" controls autoplay></video></div>
+              <div id="pv-aud-w" class="hidden">
+                <div class="aud-ph">
+                  <span class="ai">🎵</span>
+                  <p id="pvaudname" style="font-size:16px;font-weight:700;margin-bottom:12px"></p>
+                  <audio id="pvaud" controls autoplay></audio>
+                </div>
+              </div>
+              <div class="pv-bar">
+                <div>
+                  <div class="pv-name" id="pvname"></div>
+                  <div class="pv-by">Broadcasting by <span id="pvby"></span></div>
+                </div>
+                <div class="live-pill"><div class="live-d"></div> LIVE</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<!-- OVERLAY -->
+<div id="ov">
+  <div class="ov-top">
+    <span class="ov-who">Broadcasting: <span id="ovwho"></span></span>
+    <button class="ov-close" onclick="closeOv()">✕</button>
+  </div>
+  <div id="ov-cnt"></div>
+  <div id="ovlbl"></div>
+</div>
+
+<script>
+// ── WebSocket (native, no Socket.IO) ──────────────────────────────
+let ws, wsReady = false, wsQueue = [];
+let myName = '', myColor = '';
+let allFiles = [], activeUploads = 0, curTab = 'files', unread = 0;
+
+document.getElementById('hint').textContent = window.location.host;
+
+function wsConnect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => { wsReady = true; wsQueue.forEach(m => ws.send(m)); wsQueue = []; };
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+  ws.onclose = () => { wsReady = false; setTimeout(wsConnect, 2000); };
+  ws.onerror = () => ws.close();
+}
+function wsSend(data) {
+  const s = JSON.stringify(data);
+  wsReady ? ws.send(s) : wsQueue.push(s);
+}
+wsConnect();
+
+function handleMsg(m) {
+  if (m.type === 'user_list')    renderUsers(m.users);
+  else if (m.type === 'file_list')    { allFiles = m.files; renderFiles(); }
+  else if (m.type === 'new_file')     { allFiles.unshift(m.file); renderFiles(); }
+  else if (m.type === 'file_expired') { allFiles = allFiles.filter(f => f.id !== m.id); renderFiles(); }
+  else if (m.type === 'chat_history') { document.getElementById('chatmsgs').innerHTML=''; m.messages.forEach(x=>appendChat(x,false)); scrollChat(); }
+  else if (m.type === 'chat_message') { appendChat(m, true); if(curTab!=='chat'){unread++;const b=document.getElementById('cbadge');b.textContent=unread;b.style.display='inline';} }
+  else if (m.type === 'media_broadcast') { onBcast(m.media); }
+  else if (m.type === 'media_stop')   { onBcastStop(); }
+}
+
+// ── Password eye ──────────────────────────────────────────────────
+function togglePw() {
+  const i = document.getElementById('ip');
+  const e = document.getElementById('eyebtn');
+  i.type = i.type==='password' ? 'text' : 'password';
+  e.textContent = i.type==='password' ? '👁' : '🙈';
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────
+const tabMeta = {
+  files:      ['Dashboard','Manage and monitor your file shares'],
+  chat:       ['Network Chat','Real-time messaging with everyone on the LAN'],
+  controller: ['Media Controller','Broadcast images, video and audio to all connected clients']
+};
+function showTab(t) {
+  curTab = t;
+  if (t==='chat') { unread=0; document.getElementById('cbadge').style.display='none'; }
+  ['files','chat','controller'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('active', id===t);
+    const n = document.getElementById('n'+id[0]+(id==='controller'?'k':''));
+    if(id==='files') document.getElementById('nf').classList.toggle('active',t==='files');
+    if(id==='chat')  document.getElementById('nc').classList.toggle('active',t==='chat');
+    if(id==='controller') document.getElementById('nk').classList.toggle('active',t==='controller');
+  });
+  document.getElementById('ptitle').textContent = tabMeta[t][0];
+  document.getElementById('psub').textContent   = tabMeta[t][1];
+  if (t==='chat') setTimeout(scrollChat, 30);
+  return false;
+}
+
+// ── Login ─────────────────────────────────────────────────────────
+document.getElementById('iu').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('ip').focus(); });
+document.getElementById('ip').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+async function doLogin() {
+  const u = document.getElementById('iu').value.trim();
+  const p = document.getElementById('ip').value;
+  const err = document.getElementById('lerr');
+  const btn = document.getElementById('joinbtn');
+  const lbl = document.getElementById('jlbl');
+  if (!u) { err.textContent='Please enter a username'; return; }
+  if (!p) { err.textContent='Please enter a password'; return; }
+  err.textContent=''; btn.disabled=true; lbl.textContent='Connecting…';
+  let d;
+  try {
+    const r = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    d = await r.json();
+  } catch(e) { btn.disabled=false; lbl.textContent='Join Network'; err.textContent='Cannot reach server. Is it running?'; return; }
+  btn.disabled=false; lbl.textContent='Join Network';
+  if (!d.ok) { err.textContent=d.error; return; }
+  myName=d.username; myColor=d.color;
+  document.getElementById('login').classList.add('out');
+  document.getElementById('app').style.display='block';
+  const av=document.getElementById('hav'); av.style.background=myColor; av.textContent=myName[0].toUpperCase();
+  document.getElementById('hname').textContent=myName;
+  wsSend({type:'join',username:myName,color:myColor});
+}
+
+// ── Logout ────────────────────────────────────────────────────────
+async function doLogout() {
+  wsSend({type:'logout'});
+  try { await fetch('/api/auth/logout',{method:'POST'}); } catch {}
+  myName=''; myColor='';
+  document.getElementById('app').style.display='none';
+  document.getElementById('login').classList.remove('out');
+  document.getElementById('ip').value=''; document.getElementById('ip').type='password';
+  document.getElementById('eyebtn').textContent='👁'; document.getElementById('lerr').textContent='';
+}
+
+// ── Users ─────────────────────────────────────────────────────────
+function renderUsers(users) {
+  document.getElementById('ocnt').textContent = users.length;
+  document.getElementById('ulist').innerHTML = users.map(u => {
+    const n = u.username||u.name||'';
+    const isMe = n===myName;
+    return `<div class="user-row">
+      <div class="av av-sm" style="background:${u.color}">${n[0]?.toUpperCase()||'?'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:5px">
+          <span class="u-name">${esc(n)}</span>
+          ${isMe?'<span class="you-tag">you</span>':''}
+        </div>
+        <div class="u-time">${u.joinedAt||u.joined_at||''}</div>
+      </div>
+      <div class="on-dot"></div>
+    </div>`;
+  }).join('');
+}
+
+// ── Files ─────────────────────────────────────────────────────────
+function renderFiles() {
+  const fempty = document.getElementById('fempty');
+  const ftbl   = document.getElementById('ftbl');
+  const fbadge = document.getElementById('fbadge');
+  fbadge.textContent = allFiles.length + ' File' + (allFiles.length===1?'':'s');
+  document.getElementById('fcnt').textContent = allFiles.length;
+  document.getElementById('fbar').style.width = Math.min(allFiles.length*5,100)+'%';
+  if (!allFiles.length) { fempty.classList.remove('hidden'); ftbl.classList.add('hidden'); return; }
+  fempty.classList.add('hidden'); ftbl.classList.remove('hidden');
+  document.getElementById('ftbody').innerHTML = allFiles.map(f=>`
+    <tr>
+      <td><div class="fn-row"><span class="fn-ico">${fEmoji(f.filename)}</span><span class="fn-text" title="${esc(f.filename)}">${esc(f.filename)}</span></div></td>
+      <td>${f.size_str}</td>
+      <td>${esc(f.uploaded_by)}</td>
+      <td><span class="exp-pill">${f.expires_str}</span></td>
+      <td style="text-align:right"><a class="dl-btn" href="/api/download/${f.saved_name}" download="${esc(f.filename)}">⬇ Get</a></td>
+    </tr>`).join('');
+}
+
+// ── Upload ────────────────────────────────────────────────────────
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover',  e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('over'));
+dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('over');uploadFiles(e.dataTransfer.files)});
+const MAX = 20*1024*1024*1024;
+
+function uploadFiles(files) {
+  if (!myName) return;
+  [...files].forEach(f=>{if(f.size>MAX){alert(`"${f.name}" exceeds 20 GB.`);return;}uploadSingle(f);});
+}
+function uploadSingle(file) {
+  const id = 'uc'+Date.now()+Math.random().toString(36).slice(2);
+  activeUploads++;
+  document.getElementById('abadge').textContent = activeUploads+' Active';
+  const list = document.getElementById('uclist');
+  document.getElementById('ucempty')?.remove();
+  const card = document.createElement('div');
+  card.id = id; card.className='uc';
+  card.innerHTML=`<div class="uc-top">
+    <div class="uc-ico" style="background:#f8fafc">${fEmoji(file.name)}</div>
+    <div class="uc-info"><div class="uc-name">${esc(file.name)}</div><div class="uc-sz" id="${id}-info">Starting…</div></div>
+  </div>
+  <div class="uc-bar-row"><div class="uc-track"><div class="uc-fill" id="${id}-bar"></div></div><div class="uc-pct" id="${id}-pct">0%</div></div>`;
+  list.insertBefore(card, list.firstChild);
+  const fd = new FormData(); fd.append('file',file);
+  const xhr = new XMLHttpRequest(); xhr.open('POST','/api/upload');
+  xhr.upload.onprogress = e=>{
+    if(!e.lengthComputable)return;
+    const p=Math.round(e.loaded/e.total*100);
+    const bar=document.getElementById(id+'-bar'); const pct=document.getElementById(id+'-pct'); const inf=document.getElementById(id+'-info');
+    if(bar)bar.style.width=p+'%'; if(pct)pct.textContent=p+'%'; if(inf)inf.textContent=fmtB(e.loaded)+' of '+fmtB(e.total);
+  };
+  xhr.onload=xhr.onerror=()=>{
+    activeUploads--; document.getElementById('abadge').textContent=activeUploads+' Active';
+    document.getElementById(id)?.remove();
+    if(!list.children.length) list.innerHTML='<div class="empty-box" id="ucempty"><span class="eico">✅</span><p>No active uploads</p></div>';
+    document.getElementById('fi').value='';
+  };
+  xhr.send(fd);
+}
+
+// ── Chat ──────────────────────────────────────────────────────────
+function appendChat(msg, scroll) {
+  const chat = document.getElementById('chatmsgs');
+  const div  = document.createElement('div');
+  const name = msg.username||msg.name||'';
+  if (msg.system) {
+    div.className='sys-msg'; div.textContent=msg.message||msg.text||'';
+  } else {
+    const isMe = name===myName;
+    div.className='cr'+(isMe?' me':'');
+    div.innerHTML=`<div class="av av-sm" style="background:${msg.color||'#888'}">${name[0]?.toUpperCase()||'?'}</div>
+      <div class="cb ${isMe?'me':''}">
+        ${!isMe?`<div class="cm" style="color:${msg.color||'#888'}">${esc(name)}</div>`:''}
+        <div class="bt ${isMe?'bt-me':'bt-o'}">${esc(msg.message||msg.text||'')}</div>
+        <div class="ct${isMe?' me':''}">${msg.timestamp||msg.time||''}</div>
+      </div>`;
+  }
+  chat.appendChild(div);
+  if (scroll) scrollChat();
+}
+function scrollChat() { const c=document.getElementById('chatmsgs'); c.scrollTop=c.scrollHeight; }
+function sendChat() {
+  const i=document.getElementById('ci'); const t=i.value.trim();
+  if(!t||!myName)return; wsSend({type:'chat_message',message:t}); i.value='';
+}
+document.getElementById('ci').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+
+// ── Media ─────────────────────────────────────────────────────────
+const md=document.getElementById('mddrop');
+md.addEventListener('dragover',  e=>{e.preventDefault();md.classList.add('over')});
+md.addEventListener('dragleave', ()=>md.classList.remove('over'));
+md.addEventListener('drop',e=>{e.preventDefault();md.classList.remove('over');if(e.dataTransfer.files[0])uploadMedia(e.dataTransfer.files[0]);});
+
+function uploadMedia(file) {
+  if(!file)return;
+  const fd=new FormData(); fd.append('media',file);
+  const prog=document.getElementById('mpprog'); const bar=document.getElementById('mpfill'); const pct=document.getElementById('mppct');
+  prog.style.display='block';
+  const xhr=new XMLHttpRequest(); xhr.open('POST','/api/media/upload');
+  xhr.upload.onprogress=e=>{ if(!e.lengthComputable)return; const p=Math.round(e.loaded/e.total*100); bar.style.width=p+'%'; pct.textContent=p+'%'; };
+  xhr.onload=xhr.onerror=()=>{ prog.style.display='none'; document.getElementById('mfi').value=''; };
+  xhr.send(fd);
+}
+function stopBcast() { fetch('/api/media/stop',{method:'DELETE'}); }
+
+function onBcast(media) {
+  showPreview(media);
+  document.getElementById('nlive').style.display='inline-block';
+  document.getElementById('stopbtn').style.display='flex';
+  const bs=document.getElementById('bstatus'); bs.className='bs bs-live'; bs.textContent='● LIVE — '+media.name;
+  if(curTab!=='controller') openOv(media);
+}
+function onBcastStop() {
+  document.getElementById('nlive').style.display='none';
+  document.getElementById('stopbtn').style.display='none';
+  const bs=document.getElementById('bstatus'); bs.className='bs bs-none'; bs.textContent='No broadcast';
+  document.getElementById('pvempty').style.display='block';
+  document.getElementById('pvcontent').style.display='none';
+  closeOv();
+}
+function showPreview(media) {
+  document.getElementById('pvempty').style.display='none';
+  document.getElementById('pvcontent').style.display='block';
+  ['pv-img-w','pv-vid-w','pv-aud-w'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  if(media.type==='image'){document.getElementById('pv-img-w').classList.remove('hidden');document.getElementById('pvimg').src=media.url;}
+  else if(media.type==='video'){document.getElementById('pv-vid-w').classList.remove('hidden');document.getElementById('pvvid').src=media.url;}
+  else if(media.type==='audio'){document.getElementById('pv-aud-w').classList.remove('hidden');document.getElementById('pvaudname').textContent=media.name;document.getElementById('pvaud').src=media.url;}
+  document.getElementById('pvname').textContent=media.name;
+  document.getElementById('pvby').textContent=media.broadcaster;
+}
+function openOv(media) {
+  const ov=document.getElementById('ov'); ov.style.display='flex';
+  document.getElementById('ovwho').textContent=media.broadcaster;
+  document.getElementById('ovlbl').textContent=media.name;
+  const cnt=document.getElementById('ov-cnt'); cnt.innerHTML='';
+  if(media.type==='image'){const img=document.createElement('img');img.src=media.url;cnt.appendChild(img);}
+  else if(media.type==='video'){const v=document.createElement('video');v.src=media.url;v.controls=true;v.autoplay=true;cnt.appendChild(v);}
+  else if(media.type==='audio'){cnt.innerHTML=`<div class="ov-aud"><span class="ai">🎵</span><p>${esc(media.name)}</p><audio src="${media.url}" controls autoplay></audio></div>`;}
+}
+function closeOv() { document.getElementById('ov').style.display='none'; document.getElementById('ov-cnt').innerHTML=''; }
+
+// ── Helpers ───────────────────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtB(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';if(b<1073741824)return(b/1048576).toFixed(1)+' MB';return(b/1073741824).toFixed(2)+' GB';}
+function fEmoji(n){
+  const e=(n||'').split('.').pop().toLowerCase();
+  if(['jpg','jpeg','png','gif','webp','svg'].includes(e))return '🖼';
+  if(['mp4','mov','avi','mkv','webm'].includes(e))return '🎬';
+  if(['mp3','wav','ogg','flac','aac'].includes(e))return '🎵';
+  if(e==='pdf')return '📄';
+  if(['zip','rar','7z','tar','gz'].includes(e))return '🗜';
+  if(['doc','docx'].includes(e))return '📝';
+  if(['xls','xlsx','csv'].includes(e))return '📊';
+  if(['py','js','ts','html','css','sh','java','cpp','c'].includes(e))return '💻';
+  return '📦';
+}
+</script>
+</body>
+</html>
